@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scan Perso</title>
+<meta name="claude:search" content="Scan Perso est un petit scanner de documents qui enregistre directement dans OneDrive. On photographie un document ou on choisit des fichiers, on recadre en tirant les quatre coins, on nomme le fichier, on choisit le dossier OneDrive dans un navigateur de dossiers, puis le PDF est enregistré. Page blanche marine et bleu, proche d'une application de scan.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f8fa,#11151b);--card:light-dark(#ffffff,#1a2029);--hover:light-dark(#f1f2f6,#222935);--border:light-dark(#e6eaef,#2a323d);--title:light-dark(#0c3c62,#f2f6fa);--text:light-dark(#3d5a74,#b8c8d8);--muted:light-dark(#5a6878,#8fa2b5);--act-bg:light-dark(#0c3c62,#b1daf2);--act-t:light-dark(#ffffff,#0c3c62);--focus:light-dark(#0c3c62,#b1daf2);--tint:light-dark(#e3eaf2,#243041);--accent-t:light-dark(#006ea3,#4db3e6);--fav-bg:light-dark(#e6f3fa,#163447);--ft:"Century Gothic","Sora","URW Gothic","Avenir Next",sans-serif;--fc:Aptos,"Inter","Segoe UI","Helvetica Neue",Arial,sans-serif}
+@supports not (color:light-dark(#000,#fff)){:root{--bg:#f7f8fa;--card:#fff;--hover:#f1f2f6;--border:#e6eaef;--title:#0c3c62;--text:#3d5a74;--muted:#5a6878;--act-bg:#0c3c62;--act-t:#fff;--focus:#0c3c62;--tint:#e3eaf2;--accent-t:#006ea3;--fav-bg:#e6f3fa}}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+button,.btn,select{touch-action:manipulation}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+.vh:focus-visible+label{outline:2px solid var(--focus);outline-offset:2px}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 var(--fc);overflow-x:clip;min-height:100vh;display:flex;flex-direction:column}
+h1,h2{font-family:var(--ft);font-weight:700;color:var(--title);margin:0;line-height:1.1}
+button,.btn{text-decoration:none;font:600 15px var(--fc);min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--title);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button:hover,.btn:hover{background:var(--hover)}button.pri,.btn.pri{background:var(--act-bg);color:var(--act-t);border-color:var(--act-bg)}button.pri:hover,.btn.pri:hover{filter:brightness(1.1)}button:disabled{opacity:.45;cursor:not-allowed}
+.link{background:none;border:0;padding:0 4px;min-height:36px;color:var(--accent-t);font-weight:600;font-size:14px}.link:hover{background:none;text-decoration:underline}
+input,select{font:16px var(--fc);color:var(--title);background:var(--card);border:1px solid var(--border);border-radius:8px;padding:9px 12px;width:100%;min-height:44px}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>window.__spErr=function(m){var t=document.getElementById('nojs');if(t){t.textContent='Erreur : '+m;t.hidden=false}};window.addEventListener('error',function(e){window.__spErr(e.message||'script')});</script>
+</head>
+<body>
+<style>
+.ruban{height:4px;background:linear-gradient(90deg,#1b3d64,#2a6db0 40%,#4f9a9a 75%,#cee380)}
+header{background:var(--card);border-bottom:1px solid var(--border)}
+header .in{max-width:560px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:14px}
+.pill{background:#fff;border-radius:8px;padding:6px 10px;display:inline-flex}
+.pill img{height:20px;width:auto;display:block}
+header h1{font-size:22px;flex:1}
+header .in{gap:8px}header h1{margin-left:6px}
+header h1{white-space:nowrap}header h1{overflow:hidden;text-overflow:ellipsis}
+@media(max-width:440px){.pill{padding:5px 7px}.pill img{height:13px}header h1{font-size:17px;margin-left:0}header .in{gap:6px;padding-inline:12px}.gear{width:38px;min-height:38px}.gear svg{width:20px;height:20px}}
+@media(max-width:340px){header h1{display:none}header .in{justify-content:space-between}}
+.gear{width:44px;padding:0;border-radius:99px}
+.gear svg{width:22px;height:22px}
+</style>
+<div class="ruban" aria-hidden="true"></div>
+<header><div class="in">
+  <span class="pill"><img src="data:image/png;base64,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" alt="STMS"></span>
+  <h1>Scan Perso</h1>
+  <button type="button" class="gear" id="bPdf" aria-label="Télécharger le PDF" title="Télécharger le PDF" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></button>
+  <button type="button" class="gear" id="bTheme" aria-label="Passer en mode sombre"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" id="icMoon"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" id="icSun" hidden><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
+  <button type="button" class="gear" id="bSet" aria-label="Paramètres"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
+</div></header>
+
+
+<style>
+main{flex:1;width:100%;max-width:560px;margin:0 auto;padding:24px 16px 32px;display:flex;flex-direction:column;gap:16px}
+div.drop{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-height:min(52vh,420px);border:2px dashed var(--muted);border-radius:16px;background:var(--card);text-align:center;padding:24px;color:var(--title)}
+.drop .btn{width:min(100%,280px);min-height:52px;font-size:16px}
+div.drop.over{background:var(--tint);border-color:var(--act-bg)}
+div.drop strong{font:700 22px var(--ft)}
+.drop svg{width:88px;height:88px}
+.parts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.part{position:relative;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--card)}
+.part img,.part .th{width:100%;aspect-ratio:3/4;object-fit:cover;display:flex;align-items:center;justify-content:center;background:var(--tint);color:var(--title);font:700 18px var(--ft)}
+.part button{position:absolute;top:6px;right:6px;min-height:32px;width:32px;padding:0;border-radius:99px;font-size:18px}
+.add{aspect-ratio:3/4;border:2px dashed var(--border);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:32px;color:var(--muted);cursor:pointer}
+.who{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.who .seg{grid-column:1/-1}
+.who select.empty{color:var(--muted);font-weight:500}
+.who select,#sCat{font-weight:600}
+.fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.fields .w{grid-column:1/-1}
+@media(max-width:380px){.fields{grid-template-columns:minmax(0,1fr)}}
+label.f{display:block;font-size:13px;color:var(--muted);font-weight:600}
+label.f input,label.f select,label.f textarea{margin-top:4px}
+textarea{font:16px/1.4 var(--fc);color:var(--title);background:var(--card);border:1px solid var(--border);border-radius:8px;padding:9px 12px;width:100%;resize:vertical;min-height:44px}
+input[type=date]{min-height:44px;-webkit-appearance:none;appearance:none}
+.hint{grid-column:1/-1;margin:0;padding:8px 12px;border-radius:8px;background:var(--tint);color:var(--title);font-size:14px}
+.hint.warn{background:light-dark(#fbede4,#3b2a22);color:light-dark(#b44f18,#f08a4b);font-weight:600}
+#sCat.empty{color:var(--muted);font-weight:500}
+.seg{display:flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--card)}
+.seg button{flex:1;border:0;border-radius:0;background:var(--card);color:var(--title);padding:0 10px}
+.seg button+button{border-left:1px solid var(--border)}
+.seg button[aria-pressed=true]{background:var(--act-bg);color:var(--act-t)}
+.go{min-height:56px;font-size:17px;width:100%}
+.acts{display:flex;gap:10px}.acts .go{flex:1 1 0;padding:0 10px}.acts .icb{flex:0 0 56px;padding:0}.icb svg{width:24px;height:24px}
+.gear:disabled{opacity:.35}
+.torow{display:flex;align-items:center;justify-content:center;gap:2px;margin-top:6px}
+.to{background:none;border:0;padding:2px 0;min-height:40px;font-weight:500;color:var(--muted);text-align:left;flex:0 1 auto;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px}
+.to .tn{font-size:14px;color:var(--title);font-weight:600}.to .ta{font-size:12.5px;overflow-wrap:anywhere;line-height:1.3}
+.cp{flex:none;width:44px;min-height:44px;padding:0;border:0;background:none;color:var(--accent-t);border-radius:99px}.cp:hover{background:var(--hover)}.cp svg{width:20px;height:20px}
+.to:hover{background:none;color:var(--title)}
+.row{display:flex;justify-content:center;gap:16px;flex-wrap:wrap}
+.nojs{margin:0;font-size:14px;text-align:center;color:var(--muted)}
+.ok .link{display:inline-flex;min-height:40px;text-decoration:underline}
+.ok{margin:0;padding:12px 14px;border-radius:8px;background:var(--fav-bg);color:var(--title);font-size:15px;text-align:center}
+.spin{width:18px;height:18px;border:2px solid var(--border);border-top-color:var(--title);border-radius:50%;animation:s 1s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+</style>
+<style>
+label.f{display:block;font-size:13px;color:var(--muted);font-weight:600}
+.lab{display:block;font-size:13px;color:var(--muted);font-weight:600;margin-bottom:4px}
+.namerow{display:flex;align-items:center;margin-top:4px;border:1px solid var(--border);border-radius:8px;background:var(--card);overflow:hidden}
+.namerow input{border:0;border-radius:0;flex:1;font-weight:600}
+.nhint{margin:6px 0 0;font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px;flex-wrap:wrap}.nhint .spin{width:14px;height:14px}.nhint .link{min-height:28px;font-size:13px}
+.namerow .ext{padding:0 12px;color:var(--muted);font-weight:600}
+.namerow:focus-within{outline:2px solid var(--focus);outline-offset:2px}
+.namerow input:focus-visible{outline:none}
+.folder{width:100%;justify-content:flex-start;gap:10px;min-height:52px;padding:0 14px;text-align:left;font-weight:600}
+.folder svg{width:22px;height:22px;flex:none;color:var(--accent-t)}
+.folder .fp{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.folder .chev{color:var(--muted);font-size:20px}
+#saveBox{display:flex;flex-direction:column;gap:14px}
+</style>
+<main>
+  <div class="drop" id="drop">
+    <svg viewBox="0 0 72 72" fill="none" aria-hidden="true"><rect x="16" y="6" width="40" height="58" rx="4" fill="var(--card)" stroke="currentColor" stroke-width="3"/><path d="M16 58l5 6 5-6 5 6 5-6 5 6 5-6 5 6 5-6" stroke="currentColor" stroke-width="3" fill="var(--card)"/><path d="M24 18h24M24 26h16M24 36h24M24 44h14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="54" cy="12" r="5" fill="#0081be"/></svg>
+    <input type="file" id="fileLib" class="vh" accept="application/pdf,.pdf,image/*" multiple><label for="fileLib" class="btn pri">Scanner un document</label>
+  </div>
+  <p class="nojs" id="nojs">Si les boutons ne répondent pas, ouvre la page dans ton navigateur.</p>
+  <div class="parts" id="parts" hidden></div>
+  <div id="saveBox" hidden>
+    <div><label class="f" for="sName">Nom du fichier</label><div class="namerow"><input id="sName" autocomplete="off" spellcheck="false" enterkeyhint="done"><span class="ext">.pdf</span></div><p class="nhint" id="nHint" hidden></p></div>
+    <div><span class="lab">Dossier OneDrive</span>
+      <button type="button" class="folder" id="bFolder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span class="fp" id="folderPath">Mes fichiers</span><span class="chev" aria-hidden="true">›</span></button>
+    </div>
+    <div class="acts"><button type="button" class="pri go" id="bSave">Enregistrer dans OneDrive</button><button type="button" class="go icb" id="bNew" aria-label="Nouveau scan (tout effacer)" title="Nouveau scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button></div>
+  </div>
+  <p class="ok" id="done" hidden></p>
+</main>
+
+<style>
+.crop{position:fixed;inset:0;z-index:50;background:#0b0f14;display:flex;flex-direction:column;color:#f2f6fa}
+.ctop{padding:calc(10px + env(safe-area-inset-top)) 16px 6px;font-size:14px;color:#b8c8d8;text-align:center}
+.cstage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:22px;touch-action:none}
+.cwrap{position:relative;line-height:0}
+.cwrap img{display:block;user-select:none;-webkit-user-select:none;pointer-events:none}
+.cwrap svg{position:absolute;inset:0;overflow:visible;touch-action:none}
+.cbar{display:flex;gap:8px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:#11151b}
+.cbar button{flex:1;background:#1a2029;color:#f2f6fa;border-color:#2a323d;padding:0 8px}
+.cbar button:hover{background:#222935}
+.cbar .pri{background:#b1daf2;color:#0c3c62;border-color:#b1daf2}
+.cbar .ic{flex:0 0 48px;padding:0}.cbar .ic svg{width:22px;height:22px}
+.part img{cursor:pointer}
+</style>
+<div class="crop" id="crop" hidden role="dialog" aria-modal="true" aria-label="Recadrer le document">
+  <div class="ctop">Place les 4 coins sur le document</div>
+  <div class="cstage" id="cstage"><div class="cwrap" id="cwrap"><img id="cimg" alt=""><svg id="csvg"></svg></div></div>
+  <div class="cbar">
+    <button type="button" id="cCancel">Annuler</button>
+    <button type="button" class="ic" id="cRot" aria-label="Pivoter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
+    <button type="button" id="cAll">Tout</button>
+    <button type="button" class="pri" id="cOk">Valider</button>
+  </div>
+</div>
+<style>
+dialog{border:0;border-radius:16px;padding:0;width:min(440px,calc(100% - 24px));background:var(--card);color:var(--text);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(12,60,98,.45)}
+.dlg{padding:22px;display:grid;gap:16px}
+.dlg h2{font-size:20px}
+.lab{display:block;font-size:13px;color:var(--muted);font-weight:600;margin-bottom:4px}
+.okd{text-align:center;justify-items:center;gap:10px;padding:28px 22px 22px}
+.okic{width:56px;height:56px}
+:root[data-theme=dark] .okic circle{fill:#b1daf2}:root[data-theme=dark] .okic path{stroke:#0c3c62}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .okic circle{fill:#b1daf2}:root:not([data-theme=light]) .okic path{stroke:#0c3c62}}
+.grpbtns .btn{min-height:52px;font-size:16px}
+.grpbtns{display:flex;flex-direction:column;gap:10px;width:100%;margin-top:6px}.grpbtns button{width:100%;padding:0 12px;min-height:48px}.grpbtns .link{min-height:40px}
+.qbtn{display:flex;width:100%;margin-top:10px}
+.okaddr{margin:-6px 0 0;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.oksub{margin:0;font-size:15px;color:var(--text);overflow-wrap:anywhere}
+.okbtns{display:flex;gap:10px;width:100%;margin-top:8px}.okbtns button{flex:1;padding:0 10px}
+.addr{font-size:14px;color:var(--title);overflow-wrap:anywhere;margin:0}
+</style>
+<style>
+.fdlg{gap:12px}
+.crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:2px;font-size:14px}
+.crumbs button{background:none;border:0;min-height:36px;padding:0 6px;color:var(--accent-t);font-weight:600}
+.crumbs span{color:var(--muted)}
+.flist{list-style:none;margin:0;padding:0;border:1px solid var(--border);border-radius:10px;max-height:min(46vh,360px);overflow-y:auto}
+.flist li+li{border-top:1px solid var(--border)}
+.flist button{width:100%;justify-content:flex-start;gap:10px;border:0;border-radius:0;background:none;min-height:48px;font-weight:500;text-align:left}
+.flist button:hover{background:var(--hover)}
+.flist svg{width:20px;height:20px;flex:none;color:var(--accent-t)}
+.flist .em{padding:14px;color:var(--muted);font-size:14px}
+.newf{display:flex;gap:8px}.newf input{flex:1}.newf button{flex:none}
+</style>
+<dialog id="fDlg" aria-labelledby="hF"><div class="dlg fdlg">
+  <h2 id="hF">Choisir un dossier</h2>
+  <nav class="crumbs" id="crumbs" aria-label="Chemin"></nav>
+  <ul class="flist" id="flist"></ul>
+  <div class="newf"><input id="newName" placeholder="Nouveau dossier ici" autocomplete="off"><button type="button" id="bMk">Créer</button></div>
+  <div class="okbtns"><button type="button" id="fX">Annuler</button><button type="button" class="pri" id="fOk">Choisir</button></div>
+</div></dialog>
+<dialog id="okDlg" aria-labelledby="hOk"><div class="dlg okd">
+  <svg class="okic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#0c3c62"/><path d="M14 24.5l7 7 13-14" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <h2 id="hOk">Enregistré dans OneDrive</h2>
+  <p class="oksub" id="okWhat"></p>
+  <p class="okaddr" id="okWhere"></p>
+  <div class="grpbtns"><a class="btn pri" id="okOpen" href="#" target="_blank" rel="noopener">Ouvrir dans OneDrive</a><div class="okbtns" style="margin-top:0"><button type="button" id="okBack">Revenir</button><button type="button" id="okNew">Nouveau scan</button></div></div>
+</div></dialog>
+<dialog id="dlg" aria-labelledby="hSet"><div class="dlg">
+  <h2 id="hSet">Paramètres</h2>
+  <div><span class="lab">Compte OneDrive</span><p class="addr" id="acct">Non connecté</p><button type="button" class="link" id="bAcct">Se connecter</button></div>
+  <label class="f" id="cidBox">ID d'application (client)<input id="sCid" autocomplete="off" spellcheck="false" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"></label>
+  <div class="row" style="justify-content:flex-end"><button type="button" class="pri" id="bSetOk">OK</button></div>
+</div></dialog>
+<div id="toast" role="status" style="position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--act-bg);color:var(--act-t);padding:12px 18px;border-radius:8px;font-weight:600;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:calc(100% - 32px);z-index:60"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@4.30.0/lib/msal-browser.min.js"></script>
+<script>
+{
+// ---------- CONFIGURATION : application Microsoft pour comptes personnels ----------
+// ID d'application (client) de l'inscription « Scan Perso » (comptes Microsoft personnels).
+// Laissé tel quel, l'ID peut aussi être collé dans la roue crantée.
+const CLIENT_ID='PERSO_CLIENT_ID';
+const SCOPES=['Files.ReadWrite'];
+const $=s=>document.querySelector(s);
+document.getElementById('nojs').hidden=true;
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const frDate=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?m[3]+'/'+m[2]+'/'+m[1]:''};
+const slug=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40);
+let toastT;const toast=t=>{const e=$('#toast');const dl=[...document.querySelectorAll('dialog')].find(d=>d.open);(dl||document.body).appendChild(e);e.textContent=t;e.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>e.style.opacity=0,2800)};
+const showModal=id=>{const d=$(id);if(d.showModal)d.showModal();else d.setAttribute('open','')};
+const closeModal=id=>{const d=$(id);if(d.open){if(d.close)d.close();else d.removeAttribute('open')}};
+
+// ---------- état (rien n'est gardé sauf le dernier dossier choisi) ----------
+const st={parts:[],pdf:null,building:false,saving:false,sent:false};
+const FK='scanperso-folder',CK='scanperso-client';
+let folder={id:'root',path:[]};
+try{const f=JSON.parse(localStorage.getItem(FK)||'null');if(f&&f.id)folder=f}catch(e){}
+const saveFolder=()=>{try{localStorage.setItem(FK,JSON.stringify(folder))}catch(e){}};
+const clientId=()=>{if(!/^PERSO_/.test(CLIENT_ID))return CLIENT_ID;try{return localStorage.getItem(CK)||''}catch(e){return ''}};
+const pathText=f=>['Mes fichiers',...f.path.map(p=>p.name)].join(' / ');
+const defName=()=>today()+' Scan';
+const cleanName=s=>String(s||'').replace(/\.pdf$/i,'').replace(/["*:<>?\/\\|#%]/g,'-').replace(/\s+/g,' ').trim().slice(0,120)||defName();
+const fileName=()=>cleanName($('#sName').value)+'.pdf';
+
+// ---------- rendu ----------
+function render(){
+  const has=st.parts.length>0;
+  $('#drop').hidden=has;$('#parts').hidden=!has;$('#saveBox').hidden=!has;
+  $('#parts').innerHTML=st.parts.map((p,i)=>`<div class="part">${p.url?`<img src="${esc(p.url)}" alt="Page ${i+1}">`:'<div class="th">PDF</div>'}<button type="button" data-rm="${i}" aria-label="Retirer la page ${i+1}">×</button></div>`).join('')+'<label for="fileLib" class="add" aria-label="Ajouter une page">+</label>';
+  $('#folderPath').textContent=pathText(folder);
+  const busy=st.building||st.saving;
+  $('#bSave').disabled=!st.pdf||busy;
+  $('#bSave').innerHTML=busy?'<span class="spin"></span>':'Enregistrer dans OneDrive';
+  $('#bPdf').disabled=!st.pdf||st.building;
+}
+
+// ---------- fichiers → PDF ----------
+const isPdf=f=>f.type==='application/pdf'||/\.pdf$/i.test(f.name||'');
+function shrink(file,max=2000,q=.85){
+  return new Promise((res,rej)=>{
+    const u=URL.createObjectURL(file);const im=new Image();
+    im.onload=()=>{const r=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(new Error('img')),'image/jpeg',q)};
+    im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};im.src=u;
+  });
+}
+// ---------- recadrage façon scanner (4 coins + redressement) ----------
+function loadImg(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{res(im);setTimeout(()=>URL.revokeObjectURL(u),0)};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};im.src=u})}
+async function baseCanvas(file,rot,max){
+  const im=await loadImg(file);const r=Math.min(1,max/Math.max(im.width,im.height));
+  const w=Math.round(im.width*r),h=Math.round(im.height*r),sw=rot%180?h:w,sh=rot%180?w:h;
+  const c=document.createElement('canvas');c.width=sw;c.height=sh;const x=c.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,sw,sh);x.translate(sw/2,sh/2);x.rotate(rot*Math.PI/180);x.drawImage(im,-w/2,-h/2,w,h);
+  return c;
+}
+function solve(A,b){const n=b.length;for(let i=0;i<n;i++){let m=i;for(let k=i+1;k<n;k++)if(Math.abs(A[k][i])>Math.abs(A[m][i]))m=k;[A[i],A[m]]=[A[m],A[i]];[b[i],b[m]]=[b[m],b[i]];for(let k=i+1;k<n;k++){const f=A[k][i]/A[i][i];for(let j=i;j<n;j++)A[k][j]-=f*A[i][j];b[k]-=f*b[i]}}const x=new Array(n);for(let i=n-1;i>=0;i--){let s=b[i];for(let j=i+1;j<n;j++)s-=A[i][j]*x[j];x[i]=s/A[i][i]}return x}
+function homography(from,to){const A=[],b=[];for(let i=0;i<4;i++){const [x,y]=from[i],[u,v]=to[i];A.push([x,y,1,0,0,0,-x*u,-y*u]);b.push(u);A.push([0,0,0,x,y,1,-x*v,-y*v]);b.push(v)}return solve(A,b)}
+const dist=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]);
+const toBlob=(c,q)=>new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('img')),'image/jpeg',q));
+async function processImage(file,quad,rot,max=2000,q=.85){
+  const base=await baseCanvas(file,rot||0,quad?2600:max);
+  if(!quad)return toBlob(base,q);
+  const P=quad.map(([u,v])=>[u*base.width,v*base.height]); // tl,tr,br,bl
+  let w=Math.max(dist(P[0],P[1]),dist(P[3],P[2])),h=Math.max(dist(P[0],P[3]),dist(P[1],P[2]));
+  const s=Math.min(1,max/Math.max(w,h));const W=Math.max(1,Math.round(w*s)),H=Math.max(1,Math.round(h*s));
+  const [a,b,c,d,e,f,g,hh]=homography([[0,0],[W,0],[W,H],[0,H]],P);
+  const sx=base.getContext('2d').getImageData(0,0,base.width,base.height),S=sx.data,BW=base.width,BH=base.height;
+  const out=document.createElement('canvas');out.width=W;out.height=H;const ox=out.getContext('2d'),O=ox.createImageData(W,H),D=O.data;
+  for(let y=0;y<H;y++){for(let x=0;x<W;x++){
+    const z=g*x+hh*y+1,u=(a*x+b*y+c)/z,v=(d*x+e*y+f)/z;
+    const x0=Math.max(0,Math.min(BW-2,u|0)),y0=Math.max(0,Math.min(BH-2,v|0)),fx=Math.min(1,Math.max(0,u-x0)),fy=Math.min(1,Math.max(0,v-y0));
+    const i00=(y0*BW+x0)*4,i10=i00+4,i01=i00+BW*4,i11=i01+4,o=(y*W+x)*4;
+    for(let k=0;k<3;k++){const t=S[i00+k]+(S[i10+k]-S[i00+k])*fx,bt=S[i01+k]+(S[i11+k]-S[i01+k])*fx;D[o+k]=t+(bt-t)*fy}
+    D[o+3]=255;
+  }}
+  ox.putImageData(O,0,0);return toBlob(out,q);
+}
+const FULL=[[0,0],[1,0],[1,1],[0,1]],INSET=[[.04,.04],[.96,.04],[.96,.96],[.04,.96]];
+function cropImage(file,quad,rot){
+  return new Promise(async resolve=>{
+    let r=rot||0,Q=(quad||INSET).map(p=>p.slice()),base=null,url=null,dw=0,dh=0,drag=-1;
+    const ov=$('#crop'),img=$('#cimg'),svg=$('#csvg'),stage=$('#cstage');
+    const layout=()=>{if(!base)return;const sw=stage.clientWidth-44,sh=stage.clientHeight-44,k=Math.min(sw/base.width,sh/base.height);dw=Math.round(base.width*k);dh=Math.round(base.height*k);img.style.width=dw+'px';img.style.height=dh+'px';svg.setAttribute('width',dw);svg.setAttribute('height',dh);draw()};
+    const draw=()=>{const p=Q.map(([u,v])=>[u*dw,v*dh]);const poly=p.map(q=>q.join(',')).join(' ');
+      svg.innerHTML=`<path d="M0 0H${dw}V${dh}H0Z M${p.map(q=>q.join(' ')).join(' L')}Z" fill="rgba(0,0,0,.55)" fill-rule="evenodd"/><polygon points="${poly}" fill="none" stroke="#b1daf2" stroke-width="2"/>`+
+      p.map((q,i)=>`<circle cx="${q[0]}" cy="${q[1]}" r="26" fill="transparent" data-i="${i}" style="cursor:grab"/><circle cx="${q[0]}" cy="${q[1]}" r="11" fill="#fff" stroke="#0c3c62" stroke-width="3" pointer-events="none"/>`).join('')};
+    const load=async()=>{base=await baseCanvas(file,r,1600);if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(await toBlob(base,.8));img.src=url;await new Promise(ok=>{img.onload=ok;img.onerror=ok});layout()};
+    const pt=e=>{const b=svg.getBoundingClientRect();return [Math.min(1,Math.max(0,(e.clientX-b.left)/b.width)),Math.min(1,Math.max(0,(e.clientY-b.top)/b.height))]};
+    const down=e=>{const t=e.target.closest('circle[data-i]');let i=t?+t.dataset.i:-1;
+      if(i<0){const q=pt(e);let best=1e9;Q.forEach((p,j)=>{const dd=Math.hypot((p[0]-q[0])*dw,(p[1]-q[1])*dh);if(dd<best){best=dd;i=j}});if(best>60)return}
+      drag=i;try{svg.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()};
+    const move=e=>{if(drag<0)return;Q[drag]=pt(e);draw();e.preventDefault()};
+    const up=()=>{drag=-1};
+    const done=v=>{ov.hidden=true;svg.removeEventListener('pointerdown',down);svg.removeEventListener('pointermove',move);svg.removeEventListener('pointerup',up);svg.removeEventListener('pointercancel',up);removeEventListener('resize',layout);
+      $('#cOk').onclick=$('#cCancel').onclick=$('#cRot').onclick=$('#cAll').onclick=null;if(url)URL.revokeObjectURL(url);img.removeAttribute('src');resolve(v)};
+    svg.addEventListener('pointerdown',down);svg.addEventListener('pointermove',move);svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);addEventListener('resize',layout);
+    $('#cOk').onclick=()=>done({quad:Q,rot:r});
+    $('#cCancel').onclick=()=>done(null);
+    $('#cAll').onclick=()=>{Q=FULL.map(p=>p.slice());draw()};
+    $('#cRot').onclick=async()=>{r=(r+90)%360;Q=INSET.map(p=>p.slice());await load()};
+    ov.hidden=false;
+    try{await load()}catch(e){done({quad:null,rot:0})}
+  });
+}
+
+async function makePdf(parts){
+  const L=window.PDFLib;if(!L)throw new Error('lib');
+  const out=await L.PDFDocument.create();
+  for(const p of parts){
+    const bytes=new Uint8Array(await p.blob.arrayBuffer());
+    if(p.kind==='pdf'){const src=await L.PDFDocument.load(bytes,{ignoreEncryption:true});(await out.copyPages(src,src.getPageIndices())).forEach(x=>out.addPage(x))}
+    else{const im=await out.embedJpg(bytes);const w=595.28,h=im.height*w/im.width;out.addPage([w,h]).drawImage(im,{x:0,y:0,width:w,height:h})}
+  }
+  return new Blob([await out.save()],{type:'application/pdf'});
+}
+async function build(){
+  st.building=true;st.queue=null;st.sent=false;render();
+  try{
+    st.pdf=st.parts.length?await makePdf(st.parts):null;
+  }catch(e){st.pdf=null;toast(e.message==='lib'?'Recharge la page':'Fichier illisible')}
+  st.building=false;render();
+}
+async function addFiles(files){
+  let ok=files.filter(f=>isPdf(f)||(f.type||'').startsWith('image/'));
+  if(!ok.length)return;
+  for(const f of ok){
+    if(isPdf(f))st.parts.push({kind:'pdf',blob:f});
+    else{
+      const c=await cropImage(f);if(!c)continue;
+      try{const b=await processImage(f,c.quad,c.rot);st.parts.push({kind:'img',blob:b,orig:f,quad:c.quad,rot:c.rot,url:URL.createObjectURL(b)})}catch(e){toast('Photo illisible')}
+    }
+  }
+  $('#done').hidden=true;const first=!$('#sName').value;if(first)$('#sName').value=defName();
+  await build();
+  if(first&&st.parts.length)guessName(st.parts[0]);
+}
+$('#parts').addEventListener('click',async e=>{
+  const im=e.target.closest('.part img');
+  if(im){const i=[...$('#parts').querySelectorAll('.part')].indexOf(im.closest('.part'));const p=st.parts[i];
+    if(p&&p.orig){const c=await cropImage(p.orig,p.quad,p.rot);if(c){try{p.blob=await processImage(p.orig,c.quad,c.rot);p.quad=c.quad;p.rot=c.rot;if(p.url)URL.revokeObjectURL(p.url);p.url=URL.createObjectURL(p.blob);await build()}catch(_){toast('Photo illisible')}}}
+    return}
+  const b=e.target.closest('button[data-rm]');if(!b)return;
+  const [p]=st.parts.splice(+b.dataset.rm,1);if(p&&p.url)URL.revokeObjectURL(p.url);
+  if(st.parts.length)build();else{st.pdf=null;render()}
+});
+
+
+// ---------- Microsoft (compte personnel) ----------
+let pca=null,account=null;
+const msOn=()=>!!(clientId()&&window.msal&&location.protocol==='https:');
+const redirectUri=()=>location.origin+location.pathname.replace(/index\.html$/,'');
+const b64raw=async blob=>{const u=new Uint8Array(await blob.arrayBuffer());let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('scanperso',1);r.onupgradeneeded=()=>r.result.createObjectStore('tmp');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function stashPut(){try{const d=await idb();await new Promise((res,rej)=>{const tx=d.transaction('tmp','readwrite');tx.objectStore('tmp').put({name:$('#sName').value,parts:st.parts.map(p=>({kind:p.kind,blob:p.blob,orig:p.orig||null,quad:p.quad||null,rot:p.rot||0}))},'pending');tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})}catch(e){}}
+async function stashTake(){try{const d=await idb();return await new Promise(res=>{const tx=d.transaction('tmp','readwrite'),os=tx.objectStore('tmp'),g=os.get('pending');g.onsuccess=()=>{os.delete('pending');res(g.result||null)};g.onerror=()=>res(null)})}catch(e){return null}}
+async function msInit(){
+  if(!msOn()){renderAcct();return}
+  try{
+    pca=new msal.PublicClientApplication({auth:{clientId:clientId(),authority:'https://login.microsoftonline.com/consumers',redirectUri:redirectUri(),navigateToLoginRequestUrl:false},cache:{cacheLocation:'localStorage'}});
+    await pca.initialize();
+    const r=await pca.handleRedirectPromise();
+    account=(r&&r.account)||pca.getActiveAccount()||pca.getAllAccounts()[0]||null;
+    if(account)pca.setActiveAccount(account);
+    const pend=await stashTake();
+    if(pend&&pend.parts&&pend.parts.length){
+      st.parts=pend.parts.map(p=>Object.assign({},p,{url:p.kind==='img'?URL.createObjectURL(p.blob):null}));
+      $('#sName').value=pend.name||defName();
+      await build();
+      if(account)showDone('Connecté à OneDrive. Choisis le dossier ou enregistre.');
+    }
+  }catch(e){toast('Connexion Microsoft : '+(e.errorMessage||e.message||e))}
+  renderAcct();render();
+}
+function renderAcct(){
+  $('#cidBox').hidden=!/^PERSO_/.test(CLIENT_ID);
+  $('#acct').textContent=account?account.username:(clientId()?'Non connecté':'ID d\'application à renseigner');
+  $('#bAcct').textContent=account?'Se déconnecter':'Se connecter';
+  $('#bAcct').hidden=!msOn();
+}
+async function getToken(){
+  if(!pca){toast(clientId()?'Ouvre la page depuis son adresse https':'Renseigne l\'ID d\'application dans les paramètres');if(!clientId())openSet();return null}
+  if(account){try{return (await pca.acquireTokenSilent({scopes:SCOPES,account})).accessToken}catch(e){}}
+  await stashPut();
+  await pca.acquireTokenRedirect({scopes:SCOPES,loginHint:account?account.username:undefined,prompt:account?undefined:'select_account'});
+  return null;
+}
+async function g(tok,path,opt={}){
+  const r=await fetch(path.startsWith('http')?path:'https://graph.microsoft.com/v1.0'+path,Object.assign({},opt,{headers:Object.assign({Authorization:'Bearer '+tok},opt.headers||{})}));
+  if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(e){}throw new Error('OneDrive ('+r.status+')'+(m?' : '+m:''))}
+  return r.status===204?null:r.json();
+}
+const itemPath=id=>id==='root'?'/me/drive/root':'/me/drive/items/'+encodeURIComponent(id);
+
+// ---------- choix du dossier ----------
+let pick=null,ptok=null;
+async function loadFolder(){
+  $('#flist').innerHTML='<li class="em"><span class="spin"></span></li>';
+  $('#crumbs').innerHTML=[{id:'root',name:'Mes fichiers'},...pick.path].map((p,i,a)=>i<a.length-1?`<button type="button" data-ci="${i}">${esc(p.name)}</button><span>/</span>`:`<strong>${esc(p.name)}</strong>`).join('');
+  try{
+    let url=itemPath(pick.id)+'/children?$select=id,name,folder&$top=200',items=[];
+    while(url){const j=await g(ptok,url);items=items.concat(j.value||[]);url=j['@odata.nextLink']||''}
+    const fs=items.filter(x=>x.folder).sort((a,b)=>a.name.localeCompare(b.name,'fr'));
+    $('#flist').innerHTML=fs.length?fs.map(f=>`<li><button type="button" data-id="${esc(f.id)}" data-n="${esc(f.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>${esc(f.name)}</button></li>`).join(''):'<li class="em">Aucun sous-dossier</li>';
+  }catch(e){$('#flist').innerHTML=`<li class="em">${esc(e.message)}</li>`}
+}
+async function openFolders(){
+  ptok=await getToken();if(!ptok)return;
+  pick={id:folder.id,path:folder.path.slice()};$('#newName').value='';
+  showModal('#fDlg');loadFolder();
+}
+$('#bFolder').addEventListener('click',openFolders);
+$('#flist').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(!b)return;pick.id=b.dataset.id;pick.path.push({id:b.dataset.id,name:b.dataset.n});loadFolder()});
+$('#crumbs').addEventListener('click',e=>{const b=e.target.closest('button[data-ci]');if(!b)return;const i=+b.dataset.ci;pick.path=pick.path.slice(0,i);pick.id=i?pick.path[i-1].id:'root';loadFolder()});
+$('#bMk').addEventListener('click',async()=>{
+  const n=cleanName($('#newName').value);if(!$('#newName').value.trim()){$('#newName').focus();return}
+  try{const f=await g(ptok,itemPath(pick.id)+'/children',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n,folder:{},'@microsoft.graph.conflictBehavior':'rename'})});
+    pick.id=f.id;pick.path.push({id:f.id,name:f.name});$('#newName').value='';toast('Dossier créé');loadFolder()}catch(e){toast(e.message)}
+});
+$('#fX').addEventListener('click',()=>closeModal('#fDlg'));
+$('#fOk').addEventListener('click',()=>{folder={id:pick.id,path:pick.path};saveFolder();closeModal('#fDlg');render();toast('Dossier : '+pathText(folder))});
+
+// ---------- enregistrement ----------
+async function upload(tok,pdf,name){
+  const base=itemPath(folder.id)+':/'+encodeURIComponent(name)+':';
+  if(pdf.size<=4e6)return g(tok,base+'/content?@microsoft.graph.conflictBehavior=rename',{method:'PUT',headers:{'Content-Type':'application/pdf'},body:pdf});
+  const s=await g(tok,base+'/createUploadSession',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({item:{'@microsoft.graph.conflictBehavior':'rename'}})});
+  const CH=327680*10;let res=null;
+  for(let o=0;o<pdf.size;o+=CH){
+    const end=Math.min(o+CH,pdf.size);
+    const r=await fetch(s.uploadUrl,{method:'PUT',headers:{'Content-Range':`bytes ${o}-${end-1}/${pdf.size}`},body:pdf.slice(o,end)});
+    if(!r.ok&&r.status!==202)throw new Error('Envoi interrompu ('+r.status+')');
+    if(r.status===200||r.status===201)res=await r.json();
+  }
+  return res;
+}
+$('#bSave').addEventListener('click',async()=>{
+  if(!st.pdf)return;
+  const tok=await getToken();if(!tok)return;
+  st.saving=true;render();
+  try{
+    const it=await upload(tok,st.pdf,fileName());
+    st.sent=true;
+    $('#okWhat').textContent=it&&it.name||fileName();
+    $('#okWhere').textContent=pathText(folder);
+    $('#okOpen').href=it&&it.webUrl||'https://onedrive.live.com/';
+    showModal('#okDlg');showDone('Déjà enregistré : '+(it&&it.name||fileName()));
+  }catch(e){toast(e.message||'Enregistrement impossible')}
+  st.saving=false;render();
+});
+function showDone(t){const d=$('#done');d.textContent=t;d.hidden=false}
+function resetNote(){guessTok++;nameEdited=false;$('#nHint').hidden=true;st.parts.forEach(p=>p.url&&URL.revokeObjectURL(p.url));st.parts=[];st.pdf=null;st.sent=false;$('#sName').value='';$('#done').hidden=true;render();scrollTo(0,0)}
+$('#bNew').addEventListener('click',()=>{resetNote();toast('Nouveau scan prêt')});
+$('#okBack').addEventListener('click',()=>closeModal('#okDlg'));
+$('#okNew').addEventListener('click',()=>{closeModal('#okDlg');resetNote()});
+$('#okOpen').addEventListener('click',()=>setTimeout(()=>closeModal('#okDlg'),300));
+let downloads=null;
+
+async function saveFile(filename,blob){
+  if(downloads){try{await downloads.save({filename,data:blob});return true}catch(e){toast('Téléchargement annulé');return false}}
+  try{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return true}catch(e){toast('Téléchargement impossible ici');return false}
+}
+$('#bPdf').addEventListener('click',async()=>{if(st.pdf&&await saveFile(fileName(),st.pdf))toast('PDF téléchargé')});
+$('#sName').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
+$('#sName').addEventListener('input',()=>{nameEdited=true;guessTok++;if($('#nHint').dataset.busy)$('#nHint').hidden=true});
+
+// ---------- titre deviné : lecture du texte (OCR) sur l'appareil ----------
+let nameEdited=false,guessTok=0,tessP=null,worker=null;
+const loadTess=()=>tessP||(tessP=new Promise((res,rej)=>{if(window.Tesseract)return res(window.Tesseract);const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';sc.onload=()=>res(window.Tesseract);sc.onerror=()=>{tessP=null;rej(new Error('ocr'))};document.head.appendChild(sc)}));
+const KW=/\b(facture|devis|avoir|attestation|certificat|relev[ée]|contrat|quittance|bulletin|avis|re[çc]u|ticket|ordonnance|bon de (commande|livraison)|note de frais|d[ée]claration|convocation|carte grise|assurance|imp[ôo]ts?|taxe|[ée]ch[ée]ancier|abonnement|compte[- ]rendu|proc[èe]s[- ]verbal|rib|fiche de paie|bulletin de (paie|salaire)|re[çc]u fiscal|mandat|courrier|lettre)\b/i;
+function tidy(t){
+  t=String(t||'').replace(/[|_~«»“”"<>\\/*:?#%{}\[\]=+]/g,' ').replace(/\s+/g,' ').replace(/^[\s.,;'’-]+|[\s.,;'’-]+$/g,'').trim();
+  const L=t.replace(/[^A-Za-zÀ-ÿ]/g,'');if(L.length>3&&L===L.toUpperCase())t=t.charAt(0)+t.slice(1).toLowerCase();
+  if(t.length>50)t=t.slice(0,50).replace(/\s+\S*$/,'');
+  return t;
+}
+function pickTitle(d){
+  const lines=(d.lines||[]).map(l=>({t:tidy(l.text),h:l.bbox.y1-l.bbox.y0,y:l.bbox.y0,c:l.confidence})).filter(l=>l.c>55&&(l.t.match(/[A-Za-zÀ-ÿ]/g)||[]).length>=3&&l.t.length<=80);
+  if(!lines.length)return '';
+  const H=Math.max(...(d.lines||[]).map(l=>l.bbox.y1))||1;
+  const kw=lines.find(l=>KW.test(l.t));
+  if(kw){const m=kw.t.match(KW);const i=kw.t.search(KW);return tidy(kw.t.length>40?kw.t.slice(i,i+40):kw.t)||tidy(m[0])}
+  const top=lines.filter(l=>l.y<H*.45).sort((a,b)=>b.h-a.h)[0];
+  return top&&top.t.length>=4?top.t:'';
+}
+function hint(html,busy){const h=$('#nHint');h.innerHTML=html;h.hidden=!html;if(busy)h.dataset.busy='1';else delete h.dataset.busy}
+function setGuess(title,src){
+  $('#sName').value=today()+' '+title;
+  hint(`${src||'Titre lu sur le document'} · <button type="button" class="link" id="nDate">Date seule</button>`);
+  $('#nDate').addEventListener('click',()=>{$('#sName').value=defName();hint('')});
+}
+async function guessName(p){
+  const tok=++guessTok;if(nameEdited)return;
+  if(p.kind==='pdf'){const n=tidy(String(p.blob&&p.blob.name||'').replace(/\.pdf$/i,''));
+    if(n&&!/^(document|scan|img|image|file|fichier|untitled|sans titre)?[\s_-]*\d*$/i.test(n))setGuess(n,'Nom repris du fichier');return}
+  hint('<span class="spin"></span> Lecture du titre…',true);
+  try{
+    const T=await loadTess();if(!worker)worker=await T.createWorker('fra');
+    const {data}=await worker.recognize(p.blob);
+    if(tok!==guessTok||nameEdited)return;
+    const t=pickTitle(data);
+    if(t)setGuess(t);else hint('');
+  }catch(e){if(tok===guessTok)hint('')}
+}
+
+// ---------- paramètres ----------
+const openSet=()=>{renderAcct();try{$('#sCid').value=localStorage.getItem(CK)||''}catch(e){}showModal('#dlg')};
+$('#bSet').addEventListener('click',openSet);
+$('#bSetOk').addEventListener('click',()=>{
+  const v=$('#sCid').value.trim();let changed=false;
+  if(!$('#cidBox').hidden){try{if((localStorage.getItem(CK)||'')!==v){localStorage.setItem(CK,v);changed=true}}catch(e){}}
+  closeModal('#dlg');if(changed)location.reload();
+});
+$('#bAcct').addEventListener('click',async()=>{
+  if(!pca)return;
+  if(account){await pca.logoutRedirect({account,postLogoutRedirectUri:redirectUri()})}
+  else{await stashPut();await pca.loginRedirect({scopes:SCOPES,prompt:'select_account'})}
+});
+
+const isMobile=()=>{try{return matchMedia('(pointer:coarse)').matches||/iPhone|iPad|Android/i.test(navigator.userAgent)}catch(e){return false}};
+// ---------- scan ----------
+const onPick=e=>{const fs=Array.from(e.target.files||[]);if(fs.length)addFiles(fs).catch(err=>toast('Erreur : '+(err&&err.message||'fichier')));setTimeout(()=>{try{e.target.value=''}catch(_){}} ,0)};
+$('#fileLib').addEventListener('change',onPick);
+const drop=$('#drop');
+['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop',e=>addFiles([...e.dataTransfer.files]));
+
+// ---------- thème clair / sombre ----------
+const TH='scango-theme';
+const mq=matchMedia('(prefers-color-scheme: dark)');
+const effTheme=()=>document.documentElement.dataset.theme||(mq.matches?'dark':'light');
+function paintTheme(){const d=effTheme()==='dark';$('#icMoon').toggleAttribute('hidden',d);$('#icSun').toggleAttribute('hidden',!d);$('#bTheme').setAttribute('aria-label',d?'Passer en mode clair':'Passer en mode sombre')}
+try{const t=localStorage.getItem(TH);if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}
+$('#bTheme').addEventListener('click',()=>{const t=effTheme()==='dark'?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem(TH,t)}catch(e){}paintTheme()});
+try{mq.addEventListener('change',paintTheme)}catch(e){try{mq.addListener(paintTheme)}catch(_){}}
+new MutationObserver(paintTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+paintTheme();
+
+
+// ---------- démarrage ----------
+render();
+msInit();
+(async()=>{const c=window.claude;if(!c||!c.use)return;c.use('downloads').then(d=>{downloads=d}).catch(()=>{})})();
+}
+</script>
+</body>
+</html>
