@@ -90,7 +90,14 @@ input[type=date]{min-height:44px;-webkit-appearance:none;appearance:none}
 .seg button+button{border-left:1px solid var(--border)}
 .seg button[aria-pressed=true]{background:var(--act-bg);color:var(--act-t)}
 .go{min-height:56px;font-size:17px;width:100%}
-.acts{display:flex;gap:10px}.acts .go{flex:1 1 0;padding:0 10px}.acts .icb{flex:0 0 56px;padding:0}.icb svg{width:24px;height:24px}
+.acts{display:flex;gap:10px}
+#toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--act-bg);color:var(--act-t);padding:7px 14px;border-radius:99px;font-weight:600;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:calc(100% - 32px);z-index:60;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 4px 14px rgba(0,30,60,.18)}
+dialog #toast{bottom:auto;top:calc(16px + env(safe-area-inset-top))}
+.sbar{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 55%,transparent)}
+.sbar .in2{max-width:520px;margin:0 auto;display:flex;justify-content:center;gap:10px}
+.sbar .go{flex:1 1 auto;max-width:420px;min-height:56px;font-size:17px;box-shadow:0 6px 18px rgba(3,100,184,.25)}
+.sbar .icb{flex:0 0 56px;max-width:56px;padding:0;box-shadow:none}
+main{padding-bottom:110px!important}.acts .go{flex:1 1 0;padding:0 10px}.acts .icb{flex:0 0 56px;padding:0}.icb svg{width:24px;height:24px}
 .gear:disabled{opacity:.35}
 .torow{display:flex;align-items:center;justify-content:center;gap:2px;margin-top:6px}
 .to{background:none;border:0;padding:2px 0;min-height:40px;font-weight:500;color:var(--muted);text-align:left;flex:0 1 auto;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px}
@@ -113,9 +120,15 @@ label.f{display:block;font-size:13px;color:var(--muted);font-weight:600}
 .namerow .ext{padding:0 12px;color:var(--muted);font-weight:600}
 .namerow:focus-within{outline:2px solid var(--focus);outline-offset:2px}
 .namerow input:focus-visible{outline:none}
-.folder{width:100%;justify-content:flex-start;gap:10px;min-height:52px;padding:0 14px;text-align:left;font-weight:600}
-.folder svg{width:22px;height:22px;flex:none;color:var(--accent-t)}
-.folder .fp{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.folder{width:100%;justify-content:flex-start;align-items:center;gap:10px;min-height:52px;padding:10px 14px;text-align:left;font-weight:600}
+.folder>svg{width:22px;height:22px;flex:none;color:var(--accent-t);align-self:flex-start;margin-top:1px}
+.folder .fp{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
+.folder .lv{display:flex;align-items:center;gap:6px;font-weight:500;color:var(--muted);font-size:15px;line-height:1.3;min-width:0}
+.folder .lv span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.folder .lv i{flex:none;width:10px;height:10px;border-left:1.5px solid currentColor;border-bottom:1.5px solid currentColor;border-bottom-left-radius:3px;margin-top:-6px;opacity:.7}
+.folder .lv.cur{color:var(--title);font-weight:700;font-size:16px}
+.folder .lv.cur span{white-space:normal;overflow-wrap:anywhere}
+.folder .lv.cur i{align-self:flex-start;margin-top:4px}
 .folder .chev{color:var(--muted);font-size:20px}
 #saveBox{display:flex;flex-direction:column;gap:14px}
 </style>
@@ -131,10 +144,11 @@ label.f{display:block;font-size:13px;color:var(--muted);font-weight:600}
     <div><span class="lab">Dossier OneDrive</span>
       <button type="button" class="folder" id="bFolder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span class="fp" id="folderPath">Mes fichiers</span><span class="chev" aria-hidden="true">›</span></button>
     </div>
-    <div class="acts"><button type="button" class="pri go" id="bSave">Enregistrer dans OneDrive</button><button type="button" class="go icb" id="bNew" aria-label="Nouveau scan (tout effacer)" title="Nouveau scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button></div>
   </div>
   <p class="ok" id="done" hidden></p>
 </main>
+<div class="sbar" id="sbar" hidden><div class="in2"><button type="button" class="pri go" id="bSave">Enregistrer dans OneDrive</button><button type="button" class="go icb" id="bNew" aria-label="Nouveau scan (tout effacer)" title="Nouveau scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button></div></div>
+
 
 <style>
 .crop{position:fixed;inset:0;z-index:50;background:#0b0f14;display:flex;flex-direction:column;color:#f2f6fa}
@@ -180,23 +194,31 @@ dialog::backdrop{background:rgba(12,60,98,.45)}
 </style>
 <style>
 .fdlg{gap:12px}
-.crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:2px;font-size:14px}
-.crumbs button{background:none;border:0;min-height:36px;padding:0 6px;color:var(--accent-t);font-weight:600}
-.crumbs span{color:var(--muted)}
-.flist{list-style:none;margin:0;padding:0;border:1px solid var(--border);border-radius:10px;max-height:min(46vh,360px);overflow-y:auto}
+.flist{list-style:none;margin:0;padding:0;border:1px solid var(--border);border-radius:10px;max-height:min(56vh,460px);overflow-y:auto;overscroll-behavior:contain}
 .flist li+li{border-top:1px solid var(--border)}
 .flist button{width:100%;justify-content:flex-start;gap:10px;border:0;border-radius:0;background:none;min-height:48px;font-weight:500;text-align:left}
 .flist button:hover{background:var(--hover)}
 .flist svg{width:20px;height:20px;flex:none;color:var(--accent-t)}
 .flist .fn{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.flist .fc{font-size:12px;color:var(--muted);background:var(--tint);border-radius:99px;padding:2px 8px}
 .flist .em{padding:14px;color:var(--muted);font-size:14px}
+.tree li+li{border-top:0}
+.tree .row{display:flex;align-items:center;min-height:44px;border-bottom:1px solid var(--border)}
+.tree .row.sel{background:var(--tint)}
+.tree .row.sel .tl{color:var(--title);font-weight:700}
+.tree .tw{flex:none;width:36px;min-height:44px;padding:0;border:0;background:none;color:var(--muted);font-size:14px;justify-content:center}
+.tree .tw[aria-expanded=true] .ar{transform:rotate(90deg)}
+.tree .ar{display:inline-block;transition:transform .15s}
+.tree .tw.none{visibility:hidden}
+.tree .tl{flex:1;min-height:44px;padding:0 10px 0 0;gap:8px;font-weight:500}
+.tree .ld{padding:8px 0;color:var(--muted);font-size:13px;display:flex;align-items:center;gap:8px}
+.tsel{margin:-4px 0 0;font-size:13px;color:var(--muted);overflow-wrap:anywhere}.tsel b{color:var(--title)}
 .newf{display:flex;gap:8px}.newf input{flex:1}.newf button{flex:none}
 </style>
 <dialog id="fDlg" aria-labelledby="hF"><div class="dlg fdlg">
   <h2 id="hF">Choisir un dossier</h2>
-  <nav class="crumbs" id="crumbs" aria-label="Chemin"></nav>
-  <ul class="flist" id="flist"></ul>
-  <div class="newf"><input id="newName" placeholder="Nouveau dossier ici" autocomplete="off"><button type="button" id="bMk">Créer</button></div>
+  <p class="tsel" id="tsel"></p>
+  <ul class="flist tree" id="flist" role="tree" aria-label="Dossiers OneDrive"></ul>
+  <div class="newf"><input id="newName" placeholder="Nouveau sous-dossier" autocomplete="off"><button type="button" id="bMk">Créer</button></div>
   <div class="okbtns"><button type="button" id="fX">Annuler</button><button type="button" class="pri" id="fOk">Choisir</button></div>
 </div></dialog>
 <dialog id="okDlg" aria-labelledby="hOk"><div class="dlg okd">
@@ -212,7 +234,7 @@ dialog::backdrop{background:rgba(12,60,98,.45)}
   <label class="f" id="cidBox">ID d'application (client)<input id="sCid" autocomplete="off" spellcheck="false" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"></label>
   <div class="row" style="justify-content:flex-end"><button type="button" class="pri" id="bSetOk">OK</button></div>
 </div></dialog>
-<div id="toast" role="status" style="position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--act-bg);color:var(--act-t);padding:12px 18px;border-radius:8px;font-weight:600;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:calc(100% - 32px);z-index:60"></div>
+<div id="toast" role="status"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@4.30.0/lib/msal-browser.min.js"></script>
@@ -248,9 +270,11 @@ const fileName=()=>cleanName($('#sName').value)+'.pdf';
 // ---------- rendu ----------
 function render(){
   const has=st.parts.length>0;
-  $('#drop').hidden=has;$('#parts').hidden=!has;$('#saveBox').hidden=!has;
+  $('#drop').hidden=has;$('#parts').hidden=!has;$('#saveBox').hidden=!has;$('#sbar').hidden=!has;
   $('#parts').innerHTML=st.parts.map((p,i)=>`<div class="part">${p.url?`<img src="${esc(p.url)}" alt="Page ${i+1}">`:'<div class="th">PDF</div>'}<button type="button" data-rm="${i}" aria-label="Retirer la page ${i+1}">×</button></div>`).join('')+'<label for="fileLib" class="add" aria-label="Ajouter une page">+</label>';
-  $('#folderPath').textContent=pathText(folder);
+  const lv=[{name:'Mes fichiers'},...folder.path];
+  $('#folderPath').innerHTML=lv.map((p,i)=>`<span class="lv${i===lv.length-1?' cur':''}" style="padding-left:${Math.min(i,6)*14}px">${i?'<i></i>':''}<span>${esc(p.name)}</span></span>`).join('');
+  $('#bFolder').setAttribute('aria-label','Dossier OneDrive : '+pathText(folder)+'. Changer de dossier');
   const busy=st.building||st.saving;
   $('#bSave').disabled=!st.pdf||busy;
   $('#bSave').innerHTML=busy?'<span class="spin"></span>':'Enregistrer dans OneDrive';
@@ -382,13 +406,14 @@ async function msInit(){
     await pca.initialize();
     const r=await pca.handleRedirectPromise();
     account=(r&&r.account)||pca.getActiveAccount()||pca.getAllAccounts()[0]||null;
+    if(r&&r.account)setTimeout(()=>toast('Connecté à OneDrive'),300);
     if(account)pca.setActiveAccount(account);
     const pend=await stashTake();
     if(pend&&pend.parts&&pend.parts.length){
       st.parts=pend.parts.map(p=>Object.assign({},p,{url:p.kind==='img'?URL.createObjectURL(p.blob):null}));
       $('#sName').value=pend.name||defName();
       await build();
-      if(account)showDone('Connecté à OneDrive. Choisis le dossier ou enregistre.');
+      if(account)toast('Connecté à OneDrive');
     }
   }catch(e){toast('Connexion Microsoft : '+(e.errorMessage||e.message||e))}
   renderAcct();render();warmUp();
@@ -414,7 +439,7 @@ async function g(tok,path,opt={}){
 const itemPath=id=>id==='root'?'/me/drive/root':'/me/drive/items/'+encodeURIComponent(id);
 
 // ---------- choix du dossier (cache + préchargement pour une navigation instantanée) ----------
-let pick=null,ptok=null,tokP=null,seq=0;
+let pick=null,ptok=null,tokP=null;
 const DK='scanperso-dirs';
 const dirs=new Map();   // id -> {at, list:[{id,name,n}]}
 try{const o=JSON.parse(localStorage.getItem(DK)||'{}');for(const k in o)dirs.set(k,o[k])}catch(e){}
@@ -440,39 +465,60 @@ async function prefetch(list){
   await Promise.all([run(),run(),run(),run()]);
 }
 const ICF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
-function paintList(list){
-  $('#flist').innerHTML=list.length?list.map(f=>`<li><button type="button" data-id="${esc(f.id)}" data-n="${esc(f.name)}">${ICF}<span class="fn">${esc(f.name)}</span>${f.n?`<span class="fc">${f.n}</span>`:''}</button></li>`).join(''):'<li class="em">Aucun sous-dossier</li>';
-}
-function paintCrumbs(){
-  $('#crumbs').innerHTML=[{id:'root',name:'Mes fichiers'},...pick.path].map((p,i,a)=>i<a.length-1?`<button type="button" data-ci="${i}">${esc(p.name)}</button><span>/</span>`:`<strong>${esc(p.name)}</strong>`).join('');
-}
-async function loadFolder(){
-  const my=++seq,id=pick.id;paintCrumbs();
+// arborescence : chaque dossier ouvert montre ses sous-dossiers en dessous, décalés
+const paths=new Map([['root',[]]]);
+function treeHtml(id,depth){
   const c=dirs.get(id);
-  if(c){paintList(c.list);$('#flist').scrollTop=0}else $('#flist').innerHTML='<li class="em"><span class="spin"></span></li>';
-  if(c&&Date.now()-c.at<30000){prefetch(c.list);return}      // cache frais : rien à recharger
-  try{const list=await fetchDir(id);if(my!==seq)return;
-    if(!c||JSON.stringify(c.list)!==JSON.stringify(list))paintList(list);
-    prefetch(list);
-  }catch(e){if(my===seq&&!c&&e.message!=='auth')$('#flist').innerHTML=`<li class="em">${esc(e.message)}</li>`}
+  if(!c){if(!inflight.has(id))fetchDir(id).then(l=>{prefetch(l);paintTree()}).catch(()=>{});return `<li class="ld" style="padding-left:${depth*18+40}px"><span class="spin"></span> Chargement…</li>`}
+  if(!c.list.length&&depth>0)return '';
+  return c.list.map(f=>{
+    const p=[...paths.get(id),{id:f.id,name:f.name}];paths.set(f.id,p);
+    const open=pick.open.has(f.id),has=f.n>0,sel=pick.id===f.id;
+    return `<li role="treeitem" aria-expanded="${has?open:'false'}" aria-selected="${sel}"><div class="row${sel?' sel':''}" style="padding-left:${depth*18}px"><button type="button" class="tw${has?'':' none'}" data-t="${esc(f.id)}" aria-label="${open?'Replier':'Déplier'} ${esc(f.name)}" aria-expanded="${open}"><span class="ar">▸</span></button><button type="button" class="tl" data-s="${esc(f.id)}">${ICF}<span class="fn">${esc(f.name)}</span>${f.n?`<span class="fc">${f.n}</span>`:''}</button></div></li>`+(open&&has?treeHtml(f.id,depth+1):'');
+  }).join('');
 }
+function paintTree(){
+  const L=$('#flist'),st0=L.scrollTop,rs=pick.id==='root';
+  const root=`<li role="treeitem" aria-expanded="true" aria-selected="${rs}"><div class="row${rs?' sel':''}"><span class="tw none"></span><button type="button" class="tl" data-s="root">${ICF}<span class="fn">Mes fichiers</span></button></div></li>`;
+  L.innerHTML=root+treeHtml('root',1);
+  L.scrollTop=st0;
+  const p=paths.get(pick.id)||[];
+  $('#tsel').innerHTML='Dossier choisi : <b>'+esc(['Mes fichiers',...p.map(x=>x.name)].join(' / '))+'</b>';
+}
+function select(id){pick.id=id;if(id!=='root'){const c=dirs.get(id);const f=findItem(id);if(f&&f.n>0)pick.open.add(id)}paintTree()}
+function findItem(id){for(const [,v] of dirs){const f=v.list.find(x=>x.id===id);if(f)return f}return null}
 async function openFolders(){
-  pick={id:folder.id,path:folder.path.slice()};$('#newName').value='';
+  pick={id:folder.id,open:new Set(folder.path.map(p=>p.id))};
+  paths.set(folder.id,folder.path.slice());$('#newName').value='';
   if(!account&&!ptok){const t=await token();if(!t)return}   // première connexion : redirection Microsoft
-  showModal('#fDlg');loadFolder();
+  showModal('#fDlg');paintTree();
+  requestAnimationFrame(()=>{const r=$('#flist .row.sel');if(r)r.scrollIntoView({block:'center'})});
+  // rafraîchit en arrière-plan les dossiers ouverts
+  for(const id of ['root',...pick.open]){const c=dirs.get(id);if(!c||Date.now()-c.at>30000)fetchDir(id).then(()=>paintTree()).catch(()=>{})}
 }
 $('#bFolder').addEventListener('click',openFolders);
-$('#flist').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(!b)return;pick.id=b.dataset.id;pick.path.push({id:b.dataset.id,name:b.dataset.n});loadFolder()});
-$('#crumbs').addEventListener('click',e=>{const b=e.target.closest('button[data-ci]');if(!b)return;const i=+b.dataset.ci;pick.path=pick.path.slice(0,i);pick.id=i?pick.path[i-1].id:'root';loadFolder()});
 // dès la connexion, on prépare la racine et le dossier habituel en arrière-plan
-function warmUp(){if(!account)return;setTimeout(()=>{fetchDir('root').then(prefetch).catch(()=>{});if(folder.id!=='root')fetchDir(folder.id).catch(()=>{})},800)}
+function warmUp(){if(!account)return;setTimeout(()=>{fetchDir('root').then(prefetch).catch(()=>{});for(const p of folder.path)fetchDir(p.id).catch(()=>{})},800)}
+$('#flist').addEventListener('click',e=>{
+  const t=e.target.closest('button[data-t]');
+  if(t){const id=t.dataset.t;if(pick.open.has(id))pick.open.delete(id);else pick.open.add(id);paintTree();return}
+  const s=e.target.closest('button[data-s]');if(s)select(s.dataset.s);
+});
 $('#bMk').addEventListener('click',async()=>{
   const n=cleanName($('#newName').value);if(!$('#newName').value.trim()){$('#newName').focus();return}
-  try{const tok=await token();if(!tok)return;const f=await g(tok,itemPath(pick.id)+'/children',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n,folder:{},'@microsoft.graph.conflictBehavior':'rename'})});
-    const pl=dirs.get(pick.id);if(pl){pl.list=[...pl.list,{id:f.id,name:f.name,n:0}].sort((a,b)=>a.name.localeCompare(b.name,'fr',{numeric:true}))}dirs.set(f.id,{at:Date.now(),list:[]});saveDirs();pick.id=f.id;pick.path.push({id:f.id,name:f.name});$('#newName').value='';toast('Dossier créé');loadFolder()}catch(e){toast(e.message)}
+  try{const tok=await token();if(!tok)return;
+    const f=await g(tok,itemPath(pick.id)+'/children',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n,folder:{},'@microsoft.graph.conflictBehavior':'rename'})});
+    const pl=dirs.get(pick.id)||{at:Date.now(),list:[]};pl.list=[...pl.list,{id:f.id,name:f.name,n:0}].sort((a,b)=>a.name.localeCompare(b.name,'fr',{numeric:true}));dirs.set(pick.id,pl);
+    const par=findItem(pick.id);if(par)par.n=(par.n||0)+1;
+    dirs.set(f.id,{at:Date.now(),list:[]});saveDirs();
+    if(pick.id!=='root')pick.open.add(pick.id);
+    paths.set(f.id,[...(paths.get(pick.id)||[]),{id:f.id,name:f.name}]);
+    pick.id=f.id;$('#newName').value='';toast('Dossier créé');paintTree();
+    requestAnimationFrame(()=>{const r=$('#flist .row.sel');if(r)r.scrollIntoView({block:'nearest'})});
+  }catch(e){toast(e.message)}
 });
 $('#fX').addEventListener('click',()=>closeModal('#fDlg'));
-$('#fOk').addEventListener('click',()=>{folder={id:pick.id,path:pick.path};saveFolder();closeModal('#fDlg');render();toast('Dossier : '+pathText(folder))});
+$('#fOk').addEventListener('click',()=>{folder={id:pick.id,path:(paths.get(pick.id)||[]).slice()};saveFolder();closeModal('#fDlg');render();toast('Dossier choisi')});
 
 // ---------- enregistrement ----------
 async function upload(tok,pdf,name){
