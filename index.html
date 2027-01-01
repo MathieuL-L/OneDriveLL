@@ -624,21 +624,19 @@ const ownCol=t=>{const r=(dirs.get('root')||{list:[]}).list,i=r.findIndex(f=>f.n
 const UK='scanperso-use';let use={};try{use=JSON.parse(localStorage.getItem(UK)||'{}')}catch(e){}
 function bump(id){const u=use[id]||{n:0,t:0};u.n++;u.t=Date.now();use[id]=u;try{localStorage.setItem(UK,JSON.stringify(use))}catch(e){}}
 // pertinence sur le NOM du dossier seulement (les sous-dossiers ne sortent pas parce que leur parent correspond)
+// niveau : 4 nom exact, 3 début du nom, 2 début d'un mot, 1 contenu dans le nom
 function score(f,q){
   const words=q.split(/\s+/).filter(Boolean);if(!words.length)return -1;
   const last=words[words.length-1],before=words.slice(0,-1),n=norm(f.name);
   if(before.length){const anc=norm(f.path.slice(0,-1).map(p=>p.name).join(' '));if(!before.every(w=>anc.includes(w)))return -1}   // « aiden scol »
-  let s;
-  if(n===last)s=100;
-  else if(n.startsWith(last))s=85-Math.min(10,n.length-last.length)/2;
-  else if(n.split(/[\s_\-.()]+/).some(w=>w.startsWith(last)))s=70;
-  else if(n.includes(last))s=50;
-  else return -1;
-  const u=use[f.id];if(u)s+=Math.min(12,u.n*3)+(Date.now()-u.t<30*864e5?4:0);   // souvent / récemment utilisé
-  s-=Math.max(0,f.path.length-2)*1.5;                                            // un peu plus haut = un peu mieux
-  return s;
+  if(n===last)return 4;
+  if(n.startsWith(last))return 3;
+  if(n.split(/[\s_\-.()]+/).some(w=>w.startsWith(last)))return 2;
+  if(n.includes(last))return 1;
+  return -1;
 }
-function fuzzy(f,q){const n=norm(f.name);let i=0;for(const c of n){if(c===q[i])i++;if(i===q.length)return 5}return -1}
+const useScore=id=>{const u=use[id];return u?u.n+(Date.now()-u.t<30*864e5?2:0):0};
+function fuzzy(f,q){const n=norm(f.name);let i=0;for(const c of n){if(c===q[i])i++;if(i===q.length)return 0}return -1}
 function hl(name,q){const n=norm(name),i=n.indexOf(q);if(!q||i<0)return esc(name);return esc(name.slice(0,i))+'<mark>'+esc(name.slice(i,i+q.length))+'</mark>'+esc(name.slice(i+q.length))}
 let results=[],act=0;
 function search(){
@@ -651,7 +649,8 @@ function search(){
   if(!sc.length&&!q.includes(' '))sc=all.map(f=>({f,s:fuzzy(f,q)})).filter(x=>x.s>=0);   // en dernier recours : lettres dans l'ordre
   const ids=new Set(sc.map(x=>x.f.id));
   sc=sc.filter(x=>!x.f.path.slice(0,-1).some(p=>ids.has(p.id)));   // pas de sous-dossier d'un dossier déjà trouvé
-  results=sc.sort((a,b)=>b.s-a.s||a.f.path.length-b.f.path.length||a.f.name.localeCompare(b.f.name,'fr')).slice(0,12).map(x=>x.f);
+  // tri : meilleure correspondance, puis chemin le plus court (moins de dossiers), puis les plus utilisés
+  results=sc.sort((a,b)=>b.s-a.s||a.f.path.length-b.f.path.length||useScore(b.f.id)-useScore(a.f.id)||a.f.name.length-b.f.name.length||a.f.name.localeCompare(b.f.name,'fr')).slice(0,12).map(x=>x.f);
   act=0;
   $('#fres').innerHTML=results.length?results.map((f,i)=>{
     const top=f.path.length>1?f.path[0].name:'Mes fichiers';
