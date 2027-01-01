@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Scan Perso</title>
-<meta name="claude:search" content="Scan Perso est un petit scanner de documents qui enregistre directement dans OneDrive. On photographie un document ou on choisit des fichiers, on recadre en tirant les quatre coins, on nomme le fichier, on choisit le dossier OneDrive dans un navigateur de dossiers, puis le PDF est enregistré. Page aux couleurs bleues de OneDrive, avec une photo de famille en fond transparent, proche d'une application de scan.">
+<meta name="claude:search" content="Scan Perso est un petit scanner de documents qui enregistre directement dans OneDrive. On photographie un ou plusieurs documents ou on choisit des fichiers, on recadre en tirant les quatre coins, on nomme le fichier, on choisit le dossier OneDrive dans une arborescence ou par une recherche avec complétion, puis le PDF est enregistré. Page aux couleurs bleues de OneDrive, avec une photo de famille en fond transparent, proche d'une application de scan.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@700&display=swap" rel="stylesheet">
@@ -214,14 +214,39 @@ dialog::backdrop{background:rgba(12,60,98,.45)}
 .tree .shr{display:inline-flex;color:var(--accent-t);margin-left:-2px}.tree .shr svg{width:16px;height:16px}
 .tree .ld{padding:8px 0;color:var(--muted);font-size:13px;display:flex;align-items:center;gap:8px}
 .tsel{margin:-4px 0 0;font-size:13px;color:var(--muted);overflow-wrap:anywhere}.tsel b{color:var(--title)}
+.fsearch{display:flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:10px;background:var(--card);padding:0 6px 0 12px}
+.fsearch:focus-within{outline:2px solid var(--focus);outline-offset:2px}
+.fsearch svg{width:20px;height:20px;flex:none;color:var(--muted)}
+.fsearch input{border:0;background:none;padding:0;min-height:46px;flex:1;font-size:16px}
+.fsearch input:focus-visible{outline:none}
+.fsearch input::-webkit-search-cancel-button,.fsearch input::-webkit-search-decoration{-webkit-appearance:none;display:none}
+.fsearch button{flex:none;min-height:36px;width:36px;padding:0;border:0;background:none;font-size:22px;color:var(--muted)}
+.fidx{margin:-4px 0 0;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}.fidx .spin{width:12px;height:12px}
+.fres li+li{border-top:1px solid var(--border)}
+.fres button{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:3px;border:0;border-radius:0;background:none;min-height:56px;padding:8px 12px;text-align:left}
+.fres button:hover,.fres button.act{background:var(--tint)}
+.fres .l1{display:flex;align-items:center;gap:8px;width:100%;min-width:0}
+.fres .nm{font-weight:600;color:var(--title);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fres .nm mark{background:none;color:var(--accent-t);text-decoration:underline;text-underline-offset:3px}
+.fres .own{flex:none;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;color:#fff}
+.fres .pth{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.fres .em{padding:14px;color:var(--muted);font-size:14px}
 .newf{display:flex;gap:8px}.newf input{flex:1}.newf button{flex:none}
 </style>
 <dialog id="fDlg" aria-labelledby="hF"><div class="dlg fdlg">
   <h2 id="hF">Choisir un dossier</h2>
+  <div class="fsearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="fq" type="search" placeholder="Rechercher un dossier (ex. golf, scolaire)" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-controls="fres"><button type="button" id="fqX" aria-label="Effacer la recherche" hidden>×</button></div>
+  <p class="fidx" id="fidx" hidden></p>
+  <ul class="flist fres" id="fres" role="listbox" aria-label="Dossiers trouvés" hidden></ul>
   <p class="tsel" id="tsel"></p>
   <ul class="flist tree" id="flist" role="tree" aria-label="Dossiers OneDrive"></ul>
   <div class="newf"><input id="newName" placeholder="Nouveau sous-dossier" autocomplete="off"><button type="button" id="bMk">Créer</button></div>
   <div class="okbtns"><button type="button" id="fX">Annuler</button><button type="button" class="pri" id="fOk">Choisir</button></div>
+</div></dialog>
+<dialog id="mDlg" aria-labelledby="hM"><div class="dlg okd">
+  <h2 id="hM">Plusieurs documents</h2>
+  <p class="oksub" id="mTxt"></p>
+  <div class="grpbtns"><button type="button" class="pri" id="mOne"></button><button type="button" id="mSplit"></button><button type="button" class="link" id="mX">Annuler</button></div>
 </div></dialog>
 <dialog id="okDlg" aria-labelledby="hOk"><div class="dlg okd">
   <svg class="okic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#0364b8"/><path d="M14 24.5l7 7 13-14" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -471,7 +496,7 @@ let pick=null,ptok=null,tokP=null;
 const DK='scanperso-dirs2';
 const dirs=new Map();   // id -> {at, list:[{id,name,n}]}
 try{const o=JSON.parse(localStorage.getItem(DK)||'{}');for(const k in o)dirs.set(k,o[k])}catch(e){}
-const saveDirs=()=>{try{const o={};[...dirs.entries()].sort((a,b)=>b[1].at-a[1].at).slice(0,60).forEach(([k,v])=>o[k]=v);localStorage.setItem(DK,JSON.stringify(o))}catch(e){}};
+const saveDirs=()=>{try{const o={};[...dirs.entries()].sort((a,b)=>b[1].at-a[1].at).slice(0,4000).forEach(([k,v])=>o[k]=v);localStorage.setItem(DK,JSON.stringify(o))}catch(e){}};
 const inflight=new Map();
 let ptokAt=0;
 async function token(){if(ptok&&Date.now()-ptokAt<40*60e3)return ptok;if(!tokP)tokP=getToken().then(t=>{ptok=t;ptokAt=Date.now();tokP=null;return t});return tokP}
@@ -526,14 +551,80 @@ async function openFolders(){
   pick={id:folder.id,open:new Set(folder.path.map(p=>p.id))};
   paths.set(folder.id,folder.path.slice());$('#newName').value='';
   if(!account&&!ptok){const t=await token();if(!t)return}   // première connexion : redirection Microsoft
-  showModal('#fDlg');paintTree();
+  $('#fq').value='';search();
+  showModal('#fDlg');paintTree();crawl();
   requestAnimationFrame(()=>{const r=$('#flist .row.sel');if(r)r.scrollIntoView({block:'center'})});
   // rafraîchit en arrière-plan les dossiers ouverts
   for(const id of ['root',...pick.open]){const c=dirs.get(id);if(!c||Date.now()-c.at>30000)fetchDir(id).then(()=>paintTree()).catch(()=>{})}
 }
 $('#bFolder').addEventListener('click',openFolders);
+
+// ---------- recherche de dossier (index de tous les dossiers, y compris les partagés) ----------
+const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+let crawling=false,crawlN=0;
+function allFolders(){   // parcours du cache : chaque dossier avec son chemin
+  const out=[],seen=new Set();
+  const walk=(id,path,depth)=>{const c=dirs.get(id);if(!c||depth>12)return;
+    for(const f of c.list){if(seen.has(f.id))continue;seen.add(f.id);const p=[...path,{id:f.id,name:f.name}];out.push({id:f.id,name:f.name,path:p,sh:f.sh});walk(f.id,p,depth+1)}};
+  walk('root',[],0);return out;
+}
+async function crawl(){   // indexe tout l'arbre en arrière-plan (6 requêtes à la fois), en réutilisant le cache
+  if(crawling)return;crawling=true;crawlN=0;paintIdx();
+  const q=['root'],seen=new Set();let busy=0;
+  await new Promise(res=>{
+    const next=()=>{
+      while(busy<6&&q.length){const id=q.shift();if(seen.has(id))continue;seen.add(id);busy++;
+        const c=dirs.get(id),fresh=c&&Date.now()-c.at<10*60e3;
+        (fresh?Promise.resolve(c.list):fetchDir(id)).then(list=>{crawlN++;for(const f of list)if(f.n>0||f.sh)q.push(f.id);else if(!dirs.has(f.id))dirs.set(f.id,{at:Date.now(),list:[]})}).catch(()=>{}).finally(()=>{busy--;if(crawlN%15===0){paintIdx();if($('#fq').value)search()}next()});}
+      if(!busy&&!q.length)res();
+    };next();
+  });
+  crawling=false;saveDirs();paintIdx();if($('#fq').value)search();
+}
+function paintIdx(){const e=$('#fidx');if(!e)return;const n=allFolders().length;e.hidden=!crawling&&!$('#fq').value;e.innerHTML=crawling?`<span class="spin"></span> Indexation des dossiers… ${n}`:`${n} dossiers indexés`}
+const OWN_COL=['#0364b8','#8a3ffc','#0f8a5f','#c2410c','#b4235b','#0e7490','#6d28d9','#a16207'];
+const ownCol=t=>{const r=(dirs.get('root')||{list:[]}).list,i=r.findIndex(f=>f.name===t);if(i>=0)return OWN_COL[i%OWN_COL.length];let h=0;for(const c of norm(t))h=(h*31+c.charCodeAt(0))>>>0;return OWN_COL[h%OWN_COL.length]};   // une couleur par dossier de 1er niveau (Aiden, Alannah, Famille…)
+function score(f,q){
+  const n=norm(f.name);if(!q)return 0;
+  if(n===q)return 100;if(n.startsWith(q))return 80;
+  if(n.split(/[\s_\-.]+/).some(w=>w.startsWith(q)))return 60;
+  if(n.includes(q))return 40;
+  const full=norm(f.path.map(p=>p.name).join(' '));   // « aiden scol » → Aiden / Scolaire
+  if(q.split(/\s+/).every(w=>full.includes(w)))return 30;
+  let i=0;for(const c of n){if(c===q[i])i++;if(i===q.length)return 10}   // lettres dans l'ordre (ex. « scl »)
+  return -1;
+}
+function hl(name,q){const n=norm(name),i=n.indexOf(q);if(!q||i<0)return esc(name);return esc(name.slice(0,i))+'<mark>'+esc(name.slice(i,i+q.length))+'</mark>'+esc(name.slice(i+q.length))}
+let results=[],act=0;
+function search(){
+  const raw=$('#fq').value.trim(),q=norm(raw);
+  $('#fqX').hidden=!raw;$('#fres').hidden=!raw;$('#flist').hidden=!!raw;paintIdx();
+  if(!raw){return}
+  const all=allFolders();
+  const dup=new Map();for(const f of all){const k=norm(f.name);dup.set(k,(dup.get(k)||0)+1)}
+  results=all.map(f=>({f,s:score(f,q)})).filter(x=>x.s>=0).sort((a,b)=>b.s-a.s||a.f.path.length-b.f.path.length||a.f.name.localeCompare(b.f.name,'fr')).slice(0,40).map(x=>x.f);
+  act=0;
+  $('#fres').innerHTML=results.length?results.map((f,i)=>{
+    const top=f.path.length>1?f.path[0].name:'Mes fichiers';
+    const parent=f.path.length>1?f.path[f.path.length-2].name:'';
+    const label=dup.get(norm(f.name))>1&&parent&&f.path.length>2?`${esc(parent)} / ${hl(f.name,q)}`:hl(f.name,q);   // le propriétaire est déjà dans la pastille
+    return `<li><button type="button" role="option" data-r="${i}"${i===0?' class="act"':''}><span class="l1"><span class="own" style="background:${ownCol(top)}">${esc(top)}</span><span class="nm">${label}</span>${f.sh||f.path.some(p=>p.id.includes('|'))?`<span class="shr">${ICS}</span>`:''}</span><span class="pth">${esc(['Mes fichiers',...f.path.map(p=>p.name)].join(' / '))}</span></button></li>`}).join('')
+    :`<li class="em">${crawling?'Recherche en cours, l’indexation continue…':'Aucun dossier ne correspond.'}</li>`;
+}
+function pickResult(i){
+  const f=results[i];if(!f)return;
+  folder={id:f.id,path:f.path.map(p=>({id:p.id,name:p.name}))};saveFolder();
+  $('#fq').value='';search();closeModal('#fDlg');render();toast('Dossier : '+f.name);
+}
+$('#fq').addEventListener('input',search);
+$('#fq').addEventListener('keydown',e=>{
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!results.length)return;act=(act+(e.key==='ArrowDown'?1:-1)+results.length)%results.length;[...$('#fres').querySelectorAll('button')].forEach((b,i)=>b.classList.toggle('act',i===act));$('#fres').querySelectorAll('button')[act].scrollIntoView({block:'nearest'})}
+  if(e.key==='Enter'){e.preventDefault();pickResult(act)}
+});
+$('#fqX').addEventListener('click',()=>{$('#fq').value='';search();$('#fq').focus()});
+$('#fres').addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(b)pickResult(+b.dataset.r)});
 // dès la connexion, on prépare la racine et le dossier habituel en arrière-plan
-function warmUp(){if(!account)return;setTimeout(()=>{fetchDir('root').then(prefetch).catch(()=>{});for(const p of folder.path)fetchDir(p.id).catch(()=>{})},800)}
+function warmUp(){if(!account)return;setTimeout(()=>{fetchDir('root').then(prefetch).catch(()=>{});for(const p of folder.path)fetchDir(p.id).catch(()=>{});setTimeout(crawl,2500)},800)}
 $('#flist').addEventListener('click',e=>{
   const t=e.target.closest('button[data-t]');
   if(t){const id=t.dataset.t;if(pick.open.has(id))pick.open.delete(id);else pick.open.add(id);paintTree();return}
@@ -557,7 +648,7 @@ $('#fOk').addEventListener('click',()=>{folder={id:pick.id,path:(paths.get(pick.
 
 // ---------- enregistrement ----------
 async function upload(tok,pdf,name){
-  const base=itemPath(folder.id)+':/'+encodeURIComponent(name)+':';
+  const base=itemPath(folder.id)+':/'+encodeURIComponent(name)+':';   // dossier choisi
   if(pdf.size<=4e6)return g(tok,base+'/content?@microsoft.graph.conflictBehavior=rename',{method:'PUT',headers:{'Content-Type':'application/pdf'},body:pdf});
   const s=await g(tok,base+'/createUploadSession',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({item:{'@microsoft.graph.conflictBehavior':'rename'}})});
   const CH=327680*10;let res=null;
@@ -569,18 +660,40 @@ async function upload(tok,pdf,name){
   }
   return res;
 }
+function askMulti(n){
+  return new Promise(res=>{
+    $('#mTxt').textContent=`Tu as scanné ${n} documents. Comment les enregistrer ?`;
+    $('#mOne').textContent=`1 seul PDF de ${n} pages`;$('#mSplit').textContent=`${n} PDF séparés (1 par scan)`;
+    const d=$('#mDlg'),end=v=>{$('#mOne').onclick=$('#mSplit').onclick=$('#mX').onclick=null;d.onclose=null;closeModal('#mDlg');res(v)};
+    $('#mOne').onclick=()=>end('one');$('#mSplit').onclick=()=>end('split');$('#mX').onclick=()=>end(null);d.onclose=()=>res(null);
+    showModal('#mDlg');
+  });
+}
 $('#bSave').addEventListener('click',async()=>{
   if(!st.pdf)return;
+  const mode=st.parts.length>1?await askMulti(st.parts.length):'one';if(!mode)return;
   const tok=await getToken();if(!tok)return;
   st.saving=true;render();
+  const base=cleanName($('#sName').value);let k=0;
   try{
-    const it=await upload(tok,st.pdf,fileName());
+    if(mode==='one'){
+      const it=await upload(tok,st.pdf,fileName());
+      $('#okWhat').textContent=it&&it.name||fileName();
+      $('#okOpen').href=it&&it.webUrl||'https://onedrive.live.com/';
+      showDone('Déjà enregistré : '+(it&&it.name||fileName()));
+    }else{
+      const n=st.parts.length,names=[];
+      for(const p of st.parts){k++;showDone(`Enregistrement ${k} sur ${n}…`);
+        const it=await upload(tok,await makePdf([p]),`${base} - ${k}.pdf`);names.push(it&&it.name||`${base} - ${k}.pdf`)}
+      let url='https://onedrive.live.com/';try{const f=await g(tok,itemPath(folder.id)+'?$select=webUrl');url=f.webUrl||url}catch(e){}
+      $('#okWhat').textContent=`${n} fichiers : ${names[0]} … ${names[n-1]}`;
+      $('#okOpen').href=url;
+      showDone(`Déjà enregistré : ${n} fichiers`);
+    }
     st.sent=true;
-    $('#okWhat').textContent=it&&it.name||fileName();
     $('#okWhere').textContent=pathText(folder);
-    $('#okOpen').href=it&&it.webUrl||'https://onedrive.live.com/';
-    showModal('#okDlg');showDone('Déjà enregistré : '+(it&&it.name||fileName()));
-  }catch(e){toast(e.message||'Enregistrement impossible')}
+    showModal('#okDlg');
+  }catch(e){toast((k>1?`${k-1} fichier(s) enregistré(s). `:'')+(e.message||'Enregistrement impossible'))}
   st.saving=false;render();
 });
 function showDone(t){const d=$('#done');d.textContent=t;d.hidden=false}
