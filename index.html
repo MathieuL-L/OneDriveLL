@@ -350,6 +350,42 @@ async function processImage(file,quad,rot,max=2000,q=.85){
   ox.putImageData(O,0,0);return toBlob(out,q);
 }
 const FULL=[[0,0],[1,0],[1,1],[0,1]],INSET=[[.04,.04],[.96,.04],[.96,.96],[.04,.96]];
+// Cadrage automatique : repère la feuille (zone claire et peu colorée) et ses 4 coins.
+function autoQuad(cv){
+  try{
+    const S=240,k=Math.min(1,S/Math.max(cv.width,cv.height)),w=Math.max(16,Math.round(cv.width*k)),h=Math.max(16,Math.round(cv.height*k));
+    const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(cv,0,0,w,h);
+    const d=x.getImageData(0,0,w,h).data,N=w*h,v=new Uint8Array(N),hist=new Uint32Array(256);
+    for(let i=0,j=0;i<N;i++,j+=4){const r=d[j],g=d[j+1],b=d[j+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b);
+      const t=Math.max(0,Math.min(255,Math.round(.299*r+.587*g+.114*b-.6*(mx-mn))));v[i]=t;hist[t]++}
+    // léger flou 3x3 pour gommer le texte de la page
+    const bl=new Uint8Array(N);for(let y=0;y<h;y++)for(let xx=0;xx<w;xx++){let s2=0,n=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const yy=y+dy,x2=xx+dx;if(yy>=0&&yy<h&&x2>=0&&x2<w){s2+=v[yy*w+x2];n++}}bl[y*w+xx]=s2/n}
+    // seuil d'Otsu
+    let sum=0;for(let t=0;t<256;t++)sum+=t*hist[t];let sB=0,wB=0,best=0,th=128;
+    for(let t=0;t<256;t++){wB+=hist[t];if(!wB)continue;const wF=N-wB;if(!wF)break;sB+=t*hist[t];const mB=sB/wB,mF=(sum-sB)/wF,bt=wB*wF*(mB-mF)*(mB-mF);if(bt>best){best=bt;th=t}}
+    if(best/N/N<30)return null;   // pas assez de contraste entre la feuille et le fond
+    // plus grande zone claire connexe (la feuille)
+    const lab=new Int32Array(N).fill(-1),st=new Int32Array(N);let bestA=0,bestL=-1,L=0;
+    for(let i=0;i<N;i++){if(lab[i]!==-1||bl[i]<=th)continue;let sp=0,a=0;st[sp++]=i;lab[i]=L;
+      while(sp){const p=st[--sp];a++;const px=p%w,py=(p/w)|0;
+        if(px>0&&lab[p-1]===-1&&bl[p-1]>th){lab[p-1]=L;st[sp++]=p-1}
+        if(px<w-1&&lab[p+1]===-1&&bl[p+1]>th){lab[p+1]=L;st[sp++]=p+1}
+        if(py>0&&lab[p-w]===-1&&bl[p-w]>th){lab[p-w]=L;st[sp++]=p-w}
+        if(py<h-1&&lab[p+w]===-1&&bl[p+w]>th){lab[p+w]=L;st[sp++]=p+w}}
+      if(a>bestA){bestA=a;bestL=L}L++}
+    if(bestA<N*.12)return null;
+    // coins : points extrêmes selon x+y et x-y
+    let tl=[0,0,1e9],br=[0,0,-1e9],tr=[0,0,-1e9],bo=[0,0,1e9];
+    for(let i=0;i<N;i++){if(lab[i]!==bestL)continue;const px=i%w,py=(i/w)|0,s1=px+py,s2=px-py;
+      if(s1<tl[2])tl=[px,py,s1];if(s1>br[2])br=[px,py,s1];if(s2>tr[2])tr=[px,py,s2];if(s2<bo[2])bo=[px,py,s2]}
+    const P=[tl,tr,br,bo].map(p=>[Math.min(1,Math.max(0,(p[0]+.5)/w)),Math.min(1,Math.max(0,(p[1]+.5)/h))]);
+    const area=Math.abs(P.reduce((a,p,i)=>{const q=P[(i+1)%4];return a+p[0]*q[1]-q[0]*p[1]},0))/2;
+    if(area>.985)return [[0,0],[1,0],[1,1],[0,1]];     // la feuille remplit déjà toute la photo
+    if(area<.12)return null;                            // trop petit : pas de page repérée
+    if(bestA/N/area<.72)return null;                    // forme trop éloignée d'une page
+    return P;
+  }catch(e){return null}
+}
 function cropImage(file,quad,rot){
   // Recadrage : 4 coins (perspective) + 4 bords déplaçables. Mode « droit » : rectangle horizontal/vertical.
   return new Promise(async resolve=>{
@@ -393,11 +429,11 @@ function cropImage(file,quad,rot){
     $('#cOk').onclick=()=>done({quad:Q,rot:r});
     $('#cCancel').onclick=()=>done(null);
     $('#cAll').onclick=()=>{Q=FULL.map(p=>p.slice());draw()};
-    $('#cRot').onclick=async()=>{r=(r+90)%360;Q=INSET.map(p=>p.slice());await load()};
+    $('#cRot').onclick=async()=>{r=(r+90)%360;Q=INSET.map(p=>p.slice());await load();auto()};
     $('#cRect').onclick=()=>{rect=!rect;try{localStorage.setItem('crop-rect',rect?'1':'0')}catch(e){}if(rect)toRect();paintMode();draw()};
-    if(rect&&!quad)toRect();
     paintMode();ov.hidden=false;
-    try{await load()}catch(e){done({quad:null,rot:0})}
+    const auto=()=>{const q=autoQuad(base);if(q){Q=q;if(rect)toRect();draw();$('.ctop').textContent='Page repérée automatiquement · ajuste si besoin'}else{if(rect)toRect();draw();$('.ctop').textContent='Tire les coins ou les bords sur le document'}};
+    try{await load();if(!quad)auto()}catch(e){done({quad:null,rot:0})}
   });
 }
 
@@ -584,16 +620,25 @@ async function crawl(){   // indexe tout l'arbre en arrière-plan (6 requêtes �
 function paintIdx(){const e=$('#fidx');if(!e)return;const n=allFolders().length;e.hidden=!crawling&&!$('#fq').value;e.innerHTML=crawling?`<span class="spin"></span> Indexation des dossiers… ${n}`:`${n} dossiers indexés`}
 const OWN_COL=['#0364b8','#8a3ffc','#0f8a5f','#c2410c','#b4235b','#0e7490','#6d28d9','#a16207'];
 const ownCol=t=>{const r=(dirs.get('root')||{list:[]}).list,i=r.findIndex(f=>f.name===t);if(i>=0)return OWN_COL[i%OWN_COL.length];let h=0;for(const c of norm(t))h=(h*31+c.charCodeAt(0))>>>0;return OWN_COL[h%OWN_COL.length]};   // une couleur par dossier de 1er niveau (Aiden, Alannah, Famille…)
+// usage : les dossiers où tu enregistres souvent remontent en tête
+const UK='scanperso-use';let use={};try{use=JSON.parse(localStorage.getItem(UK)||'{}')}catch(e){}
+function bump(id){const u=use[id]||{n:0,t:0};u.n++;u.t=Date.now();use[id]=u;try{localStorage.setItem(UK,JSON.stringify(use))}catch(e){}}
+// pertinence sur le NOM du dossier seulement (les sous-dossiers ne sortent pas parce que leur parent correspond)
 function score(f,q){
-  const n=norm(f.name);if(!q)return 0;
-  if(n===q)return 100;if(n.startsWith(q))return 80;
-  if(n.split(/[\s_\-.]+/).some(w=>w.startsWith(q)))return 60;
-  if(n.includes(q))return 40;
-  const full=norm(f.path.map(p=>p.name).join(' '));   // « aiden scol » → Aiden / Scolaire
-  if(q.split(/\s+/).every(w=>full.includes(w)))return 30;
-  let i=0;for(const c of n){if(c===q[i])i++;if(i===q.length)return 10}   // lettres dans l'ordre (ex. « scl »)
-  return -1;
+  const words=q.split(/\s+/).filter(Boolean);if(!words.length)return -1;
+  const last=words[words.length-1],before=words.slice(0,-1),n=norm(f.name);
+  if(before.length){const anc=norm(f.path.slice(0,-1).map(p=>p.name).join(' '));if(!before.every(w=>anc.includes(w)))return -1}   // « aiden scol »
+  let s;
+  if(n===last)s=100;
+  else if(n.startsWith(last))s=85-Math.min(10,n.length-last.length)/2;
+  else if(n.split(/[\s_\-.()]+/).some(w=>w.startsWith(last)))s=70;
+  else if(n.includes(last))s=50;
+  else return -1;
+  const u=use[f.id];if(u)s+=Math.min(12,u.n*3)+(Date.now()-u.t<30*864e5?4:0);   // souvent / récemment utilisé
+  s-=Math.max(0,f.path.length-2)*1.5;                                            // un peu plus haut = un peu mieux
+  return s;
 }
+function fuzzy(f,q){const n=norm(f.name);let i=0;for(const c of n){if(c===q[i])i++;if(i===q.length)return 5}return -1}
 function hl(name,q){const n=norm(name),i=n.indexOf(q);if(!q||i<0)return esc(name);return esc(name.slice(0,i))+'<mark>'+esc(name.slice(i,i+q.length))+'</mark>'+esc(name.slice(i+q.length))}
 let results=[],act=0;
 function search(){
@@ -602,7 +647,11 @@ function search(){
   if(!raw){return}
   const all=allFolders();
   const dup=new Map();for(const f of all){const k=norm(f.name);dup.set(k,(dup.get(k)||0)+1)}
-  results=all.map(f=>({f,s:score(f,q)})).filter(x=>x.s>=0).sort((a,b)=>b.s-a.s||a.f.path.length-b.f.path.length||a.f.name.localeCompare(b.f.name,'fr')).slice(0,40).map(x=>x.f);
+  let sc=all.map(f=>({f,s:score(f,q)})).filter(x=>x.s>=0);
+  if(!sc.length&&!q.includes(' '))sc=all.map(f=>({f,s:fuzzy(f,q)})).filter(x=>x.s>=0);   // en dernier recours : lettres dans l'ordre
+  const ids=new Set(sc.map(x=>x.f.id));
+  sc=sc.filter(x=>!x.f.path.slice(0,-1).some(p=>ids.has(p.id)));   // pas de sous-dossier d'un dossier déjà trouvé
+  results=sc.sort((a,b)=>b.s-a.s||a.f.path.length-b.f.path.length||a.f.name.localeCompare(b.f.name,'fr')).slice(0,12).map(x=>x.f);
   act=0;
   $('#fres').innerHTML=results.length?results.map((f,i)=>{
     const top=f.path.length>1?f.path[0].name:'Mes fichiers';
@@ -613,7 +662,7 @@ function search(){
 }
 function pickResult(i){
   const f=results[i];if(!f)return;
-  folder={id:f.id,path:f.path.map(p=>({id:p.id,name:p.name}))};saveFolder();
+  folder={id:f.id,path:f.path.map(p=>({id:p.id,name:p.name}))};saveFolder();bump(f.id);
   $('#fq').value='';search();closeModal('#fDlg');render();toast('Dossier : '+f.name);
 }
 $('#fq').addEventListener('input',search);
@@ -644,7 +693,7 @@ $('#bMk').addEventListener('click',async()=>{
   }catch(e){toast(e.message)}
 });
 $('#fX').addEventListener('click',()=>closeModal('#fDlg'));
-$('#fOk').addEventListener('click',()=>{folder={id:pick.id,path:(paths.get(pick.id)||[]).slice()};saveFolder();closeModal('#fDlg');render();toast('Dossier choisi')});
+$('#fOk').addEventListener('click',()=>{folder={id:pick.id,path:(paths.get(pick.id)||[]).slice()};saveFolder();bump(pick.id);closeModal('#fDlg');render();toast('Dossier choisi')});
 
 // ---------- enregistrement ----------
 async function upload(tok,pdf,name){
@@ -690,7 +739,7 @@ $('#bSave').addEventListener('click',async()=>{
       $('#okOpen').href=url;
       showDone(`Déjà enregistré : ${n} fichiers`);
     }
-    st.sent=true;
+    st.sent=true;bump(folder.id);
     $('#okWhere').textContent=pathText(folder);
     showModal('#okDlg');
   }catch(e){toast((k>1?`${k-1} fichier(s) enregistré(s). `:'')+(e.message||'Enregistrement impossible'))}
